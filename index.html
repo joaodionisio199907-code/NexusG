@@ -3,217 +3,533 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NexusGrid — Nodo Conectado a Supabase</title>
+  <title>NexusGrid — Red Distribuida de Cómputo</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #0b0f17;
-      --surface: #131a26;
-      --surface-alt: #1a2333;
-      --text: #f1f5f9;
+      --bg: #070b12;
+      --surface: #0e1522;
+      --surface-2: #151f32;
+      --surface-3: #1b2840;
+      --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #10b981;
-      --accent-hover: #059669;
+      --neon: #22e584;
+      --neon-dark: #10b981;
+      --neon-glow: rgba(34, 229, 132, 0.28);
       --danger: #ef4444;
-      --border: #263246;
+      --border: rgba(148, 163, 184, 0.14);
+      --radius: 18px;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
 
     body {
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 50% -10%, rgba(34, 229, 132, 0.14), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.08), transparent 40%),
+        var(--bg);
       color: var(--text);
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+      overflow-x: hidden;
+      padding-bottom: 84px;
+    }
+
+    @media (min-width: 768px) {
+      body {
+        padding-bottom: 32px;
+      }
     }
 
     .hidden {
       display: none !important;
     }
 
+    /* Animaciones */
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.25); opacity: 0; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .anim-in {
+      animation: fadeSlideUp 0.35s ease forwards;
+    }
+
+    /* Header */
     .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 1rem 1.25rem;
-      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(7, 11, 18, 0.82);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
-      font-weight: 700;
+      gap: 0.7rem;
+      text-decoration: none;
+      color: var(--text);
     }
 
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--accent);
+    .logo-wrap {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid rgba(34, 229, 132, 0.25);
+      animation: floatSlow 4s ease-in-out infinite;
     }
 
-    .badge {
-      font-size: 0.8rem;
-      background: var(--surface-alt);
-      padding: 0.35rem 0.75rem;
-      border-radius: 999px;
+    .brand-name {
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-tag {
+      font-size: 0.72rem;
+      color: var(--neon);
+      font-weight: 600;
+      display: block;
+      line-height: 1;
+    }
+
+    .desktop-nav {
+      display: none;
+      gap: 0.4rem;
+    }
+
+    @media (min-width: 768px) {
+      .desktop-nav {
+        display: flex;
+      }
+    }
+
+    .nav-btn {
+      background: transparent;
       color: var(--muted);
+      border: 1px solid transparent;
+      padding: 0.55rem 0.95rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .nav-btn.active {
+      color: #041d12;
+      background: var(--neon);
+    }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
       max-width: 190px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    .container {
-      width: 100%;
-      max-width: 680px;
-      margin: 1.5rem auto;
-      padding: 0 1rem;
-      flex: 1;
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+      flex-shrink: 0;
     }
 
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 1.5rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
+    .status-dot.online {
+      background: var(--neon);
+      box-shadow: 0 0 10px var(--neon);
     }
 
-    h1 {
-      font-size: 1.45rem;
-      line-height: 1.25;
+    /* Bottom nav en móvil */
+    .mobile-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: rgba(14, 21, 34, 0.95);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      padding: 0.45rem 0.5rem;
     }
 
-    .subtitle, .hint {
-      color: var(--muted);
-      font-size: 0.9rem;
-      line-height: 1.45;
+    @media (min-width: 768px) {
+      .mobile-nav {
+        display: none;
+      }
     }
 
-    .form-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-
-    input {
-      width: 100%;
-      padding: 0.85rem 1rem;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 1rem;
-    }
-
-    .btn {
-      width: 100%;
-      padding: 0.9rem 1.2rem;
+    .mob-btn {
+      background: transparent;
       border: none;
+      color: var(--muted);
+      padding: 0.5rem 0.25rem;
       border-radius: 10px;
-      font-size: 1rem;
+      font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
       touch-action: manipulation;
     }
 
-    .btn-primary, .btn-start {
-      background: var(--accent);
-      color: #042f2e;
+    .mob-btn.active {
+      color: var(--neon);
+      background: rgba(34, 229, 132, 0.1);
     }
 
-    .btn-primary:hover, .btn-start:hover {
-      background: var(--accent-hover);
+    /* Contenedor */
+    .shell {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 2rem;
     }
 
-    .btn-stop {
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.4rem;
+    }
+
+    .card-glow {
+      border-color: rgba(34, 229, 132, 0.32);
+      box-shadow: 0 12px 40px -15px rgba(34, 229, 132, 0.18);
+    }
+
+    /* Auth / Landing previa */
+    .auth-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    @media (min-width: 860px) {
+      .auth-layout {
+        grid-template-columns: 1.15fr 0.85fr;
+      }
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--neon);
+      background: rgba(34, 229, 132, 0.1);
+      border: 1px solid rgba(34, 229, 132, 0.25);
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 0.9rem;
+    }
+
+    h1 {
+      font-size: clamp(1.7rem, 4vw, 2.55rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.85rem;
+    }
+
+    .accent-text {
+      color: var(--neon);
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: 0.98rem;
+      max-width: 54ch;
+      margin-bottom: 1.25rem;
+    }
+
+    .pillars {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 560px) {
+      .pillars {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .pillar {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.9rem;
+    }
+
+    .pillar strong {
+      display: block;
+      font-size: 0.92rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .pillar span {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+
+    input[type="email"],
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      padding: 0.88rem 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+      transition: border-color 0.2s ease;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--neon);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 0.92rem 1.2rem;
+      border-radius: 12px;
+      border: none;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.15s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-neon {
+      background: var(--neon);
+      color: #041d12;
+      box-shadow: 0 6px 24px -6px var(--neon-glow);
+    }
+
+    .btn-neon:hover {
+      background: #3bf096;
+    }
+
+    .btn-danger {
       background: var(--danger);
-      color: #ffffff;
+      color: #fff;
     }
 
-    .btn-secondary {
-      background: var(--surface-alt);
+    .btn-ghost {
+      background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--border);
     }
 
-    .status-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-      flex-wrap: wrap;
+    .btn-ghost:hover {
+      background: var(--surface-3);
     }
 
-    .status-row .btn {
+    .btn-sm {
       width: auto;
-      min-width: 150px;
+      padding: 0.65rem 1rem;
+      font-size: 0.86rem;
     }
 
-    .label {
-      font-size: 0.75rem;
+    /* Dashboard principal */
+    .dash-top {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    @media (min-width: 820px) {
+      .dash-top {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        align-items: stretch;
+      }
+    }
+
+    .node-stage {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .radar-box {
+      display: flex;
+      align-items: center;
+      gap: 1.15rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.1rem;
+    }
+
+    .radar-visual {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--surface-3);
+      border: 2px solid rgba(148, 163, 184, 0.25);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .radar-visual.active {
+      border-color: var(--neon);
+      box-shadow: 0 0 25px var(--neon-glow);
+    }
+
+    .radar-visual.active::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 2px solid var(--neon);
+      animation: pulseRing 2s infinite;
+      pointer-events: none;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.85rem;
+    }
+
+    .metric-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 1rem;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(34, 229, 132, 0.35);
+    }
+
+    .metric-label {
+      font-size: 0.74rem;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       color: var(--muted);
       display: block;
     }
 
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.75rem;
-    }
-
-    .metric {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1rem;
-    }
-
-    .metric strong {
-      display: block;
-      font-size: 1.15rem;
+    .metric-value {
+      font-size: 1.35rem;
+      font-weight: 800;
       margin-top: 0.25rem;
+      display: block;
     }
 
-    .control-box {
-      background: var(--surface-alt);
-      border-radius: 12px;
-      padding: 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
+    .metric-sub {
+      font-size: 0.78rem;
+      color: var(--neon);
+      margin-top: 0.15rem;
+      display: block;
     }
 
-    .control-top {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.9rem;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-    }
-
-    .log-box {
+    /* Gráfico animado de velocidad */
+    .chart-bars {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      align-items: end;
+      gap: 5px;
+      height: 110px;
+      padding: 0.75rem;
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 0.75rem;
-      height: 150px;
+      border-radius: 12px;
+    }
+
+    .bar {
+      border-radius: 5px 5px 0 0;
+      background: linear-gradient(180deg, var(--neon), var(--neon-dark));
+      min-height: 8%;
+      transition: height 0.35s ease, opacity 0.35s ease;
+      opacity: 0.45;
+    }
+
+    .bar.live {
+      opacity: 1;
+    }
+
+    /* Log */
+    .log-feed {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.8rem;
+      height: 165px;
       overflow-y: auto;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.8rem;
@@ -223,344 +539,654 @@
       gap: 0.35rem;
     }
 
-    .error-msg {
-      color: #fca5a5;
-      font-size: 0.875rem;
+    .copy-box {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
     }
+
+    .copy-box input {
+      font-size: 0.88rem;
+      padding: 0.72rem 0.85rem;
+    }
+
+    .msg-err { color: #fca5a5; font-size: 0.88rem; }
+    .msg-ok { color: var(--neon); font-size: 0.88rem; }
   </style>
 </head>
 <body>
+  <!-- SVG reutilizable del emblema NexusGrid -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="nxnGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#3cf59b" />
+        <stop offset="100%" stop-color="#12b96b" />
+      </linearGradient>
+    </defs>
+    <symbol id="nxn-logo" viewBox="0 0 120 120">
+      <!-- Rombo de 4 nodos -->
+      <polygon points="60,14 104,60 60,106 16,60" fill="none" stroke="url(#nxnGrad)" stroke-width="3" opacity="0.65" />
+      <rect x="52" y="6" width="16" height="16" rx="4" fill="url(#nxnGrad)" />
+      <rect x="52" y="98" width="16" height="16" rx="4" fill="url(#nxnGrad)" />
+      <rect x="8" y="52" width="16" height="16" rx="4" fill="url(#nxnGrad)" />
+      <rect x="96" y="52" width="16" height="16" rx="4" fill="url(#nxnGrad)" />
+      <!-- N tridimensional central -->
+      <path d="M32 78V44c0-4.5 5.2-7 8.8-4.2L74 66V42h14v34c0 4.5-5.2 7-8.8 4.2L46 54v24H32z" fill="url(#nxnGrad)" />
+    </symbol>
+  </svg>
+
   <header class="topbar">
-    <div class="brand">
-      <span class="dot"></span>
-      <span>NexusGrid</span>
+    <div class="topbar-inner">
+      <a href="#" class="brand" id="brand-home">
+        <div class="logo-wrap">
+          <svg width="30" height="30"><use href="#nxn-logo"></use></svg>
+        </div>
+        <div>
+          <span class="brand-name">NexusGrid</span>
+          <span class="brand-tag">DEPIN NETWORK</span>
+        </div>
+      </a>
+
+      <nav id="desktop-nav" class="desktop-nav hidden">
+        <button class="nav-btn active" data-tab="dashboard" type="button">Dashboard</button>
+        <button class="nav-btn" data-tab="referrals" type="button">Referidos</button>
+        <button class="nav-btn" data-tab="profile" type="button">Perfil</button>
+      </nav>
+
+      <div id="header-status" class="header-status">
+        <span id="header-dot" class="status-dot"></span>
+        <span id="header-label">Desconectado</span>
+      </div>
     </div>
-    <div id="user-badge" class="badge hidden"></div>
   </header>
 
-  <main class="container">
-    <!-- Vista de acceso -->
-    <section id="auth-section" class="card">
-      <h1>Conecta tu navegador y guarda tus créditos</h1>
-      <p class="subtitle">
-        Inicia sesión o regístrate para activar tu nodo voluntario en segundo plano y sincronizar tu saldo con Supabase.
-      </p>
+  <!-- Navegación inferior para móvil (solo logueado) -->
+  <nav id="mobile-nav" class="mobile-nav hidden">
+    <button class="mob-btn active" data-tab="dashboard" type="button">Nodo</button>
+    <button class="mob-btn" data-tab="referrals" type="button">Referidos</button>
+    <button class="mob-btn" data-tab="profile" type="button">Perfil</button>
+  </nav>
 
-      <form id="auth-form" class="form-stack">
-        <input id="email" type="email" placeholder="correo@ejemplo.com" required autocomplete="email" />
-        <input id="password" type="password" placeholder="Contraseña (mín. 6 caracteres)" required minlength="6" autocomplete="current-password" />
-        <button type="submit" id="login-btn" class="btn btn-primary">Iniciar sesión</button>
-        <button type="button" id="signup-btn" class="btn btn-secondary">Crear cuenta nueva</button>
-      </form>
-
-      <p id="auth-error" class="error-msg hidden"></p>
-    </section>
-
-    <!-- Panel de usuario autenticado -->
-    <section id="dashboard-section" class="card hidden">
-      <div class="status-row">
-        <div>
-          <span class="label">Estado del nodo</span>
-          <h2 id="node-status">Detenido</h2>
-        </div>
-        <!-- Visible solo para usuarios con sesión iniciada -->
-        <button id="toggle-node-btn" type="button" class="btn btn-start">Iniciar Nodo</button>
-      </div>
-
-      <div class="grid">
-        <div class="metric">
-          <span class="label">Saldo en Supabase</span>
-          <strong id="points-display">0.00 NXN</strong>
-        </div>
-        <div class="metric">
-          <span class="label">Lotes verificados</span>
-          <strong id="tasks-display">0</strong>
-        </div>
-        <div class="metric">
-          <span class="label">Velocidad actual</span>
-          <strong id="hashrate-display">0 H/s</strong>
-        </div>
-        <div class="metric">
-          <span class="label">Código de referido</span>
-          <strong id="ref-display">—</strong>
-        </div>
-      </div>
-
-      <div class="control-box">
-        <div class="control-top">
-          <label for="throttle-slider">Intensidad del navegador</label>
-          <span id="throttle-label">50%</span>
-        </div>
-        <input id="throttle-slider" type="range" min="20" max="90" step="10" value="50" />
-        <p class="hint">Deja pausas entre ráfagas para reducir calor y consumo de batería.</p>
-      </div>
-
+  <main class="shell">
+    <!-- VISTA 1: ACCESO / PRESENTACIÓN (SIN SESIÓN) -->
+    <section id="auth-view" class="auth-layout anim-in">
       <div>
-        <span class="label">Registro de actividad</span>
-        <div id="log-feed" class="log-box"></div>
+        <div class="hero-badge">
+          <svg width="16" height="16"><use href="#nxn-logo"></use></svg>
+          <span>Red de Cómputo Opt-In en Navegador</span>
+        </div>
+        <h1>Conecta tu dispositivo y escala <span class="accent-text">NexusGrid</span></h1>
+        <p class="lead">
+          Activa tu nodo cuando quieras, controla el porcentaje de uso de tu CPU/GPU, invita a tu comunidad con referidos y gestiona tu cuenta desde un panel limpio en móvil o escritorio.
+        </p>
+
+        <div class="pillars">
+          <div class="pillar">
+            <strong>Control total</strong>
+            <span>Tú decides cuándo encender el nodo y a qué intensidad trabajar.</span>
+          </div>
+          <div class="pillar">
+            <strong>Referidos +10%</strong>
+            <span>Comparte tu enlace y suma comisiones cuando tus invitados validen lotes.</span>
+          </div>
+          <div class="pillar">
+            <strong>Modelos reales</strong>
+            <span>Base preparada para cómputo útil, afiliación/patrocinios y tareas externas.</span>
+          </div>
+        </div>
       </div>
 
-      <button id="logout-btn" type="button" class="btn btn-secondary">Cerrar sesión</button>
+      <div class="card card-glow">
+        <h2 style="font-size: 1.25rem; margin-bottom: 0.25rem;">Accede a tu cuenta</h2>
+        <p class="metric-label" style="text-transform: none; letter-spacing: 0; margin-bottom: 0.9rem;">
+          Los controles del nodo y tu saldo aparecen al iniciar sesión.
+        </p>
+
+        <form id="auth-form" class="form-stack">
+          <div>
+            <label class="field-label" for="auth-email">Correo electrónico</label>
+            <input id="auth-email" type="email" placeholder="nombre@correo.com" required autocomplete="email" />
+          </div>
+
+          <div>
+            <label class="field-label" for="auth-password">Contraseña</label>
+            <input id="auth-password" type="password" placeholder="Mínimo 6 caracteres" required minlength="6" autocomplete="current-password" />
+          </div>
+
+          <div>
+            <label class="field-label" for="auth-ref">Código de referido (opcional)</label>
+            <input id="auth-ref" type="text" placeholder="Ej. NXN-8A4F2C" autocomplete="off" />
+          </div>
+
+          <button type="submit" class="btn btn-neon">Iniciar sesión</button>
+          <button type="button" id="signup-btn" class="btn btn-ghost">Crear cuenta nueva</button>
+        </form>
+
+        <p id="auth-msg" class="hidden" style="margin-top: 0.75rem;"></p>
+      </div>
     </section>
+
+    <!-- VISTA 2: APP AUTENTICADA -->
+    <div id="app-view" class="hidden">
+      <!-- TAB A: DASHBOARD DE CONEXIÓN -->
+      <section id="tab-dashboard" class="anim-in" style="display:flex; flex-direction:column; gap:1.25rem;">
+        <div class="dash-top">
+          <div class="card card-glow node-stage">
+            <div class="radar-box">
+              <div id="radar-visual" class="radar-visual">
+                <svg width="38" height="38"><use href="#nxn-logo"></use></svg>
+              </div>
+              <div style="flex:1;">
+                <span class="metric-label">Estado del nodo</span>
+                <h2 id="node-title" style="font-size: 1.3rem;">Nodo desconectado</h2>
+                <p id="node-subtitle" style="font-size: 0.85rem; color: var(--muted);">
+                  Pulsa conectar para iniciar lotes verificables en segundo plano.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:0.86rem; margin-bottom:0.35rem;">
+                <label for="intensity-range" style="font-weight:600;">Intensidad de cómputo</label>
+                <strong id="intensity-label" style="color: var(--neon);">50%</strong>
+              </div>
+              <input id="intensity-range" type="range" min="20" max="90" step="10" value="50" style="width:100%; accent-color:var(--neon);" />
+              <p style="font-size:0.78rem; color:var(--muted); margin-top:0.25rem;">
+                Incluye pausas entre ráfagas para evitar sobrecalentamiento en móvil y portátil.
+              </p>
+            </div>
+
+            <button id="toggle-node-btn" type="button" class="btn btn-neon">Conectar Nodo</button>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <span class="metric-label">Balance NXN</span>
+              <strong id="m-points" class="metric-value">0.00</strong>
+              <span class="metric-sub">Sincronizado con Supabase</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Lotes validados</span>
+              <strong id="m-tasks" class="metric-value">0</strong>
+              <span id="m-reward-hint" class="metric-sub">+12.50 NXN / lote</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Velocidad actual</span>
+              <strong id="m-hashrate" class="metric-value">0 H/s</strong>
+              <span class="metric-sub">Prefijo 00000</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Bonos referidos</span>
+              <strong id="m-ref-bonus" class="metric-value">0.00</strong>
+              <span class="metric-sub">10% por lote invitado</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+            <div>
+              <span class="metric-label">Telemetría en tiempo real</span>
+              <h3 style="font-size: 1.05rem;">Rendimiento y registro de bloques</h3>
+            </div>
+            <span id="session-quality" style="font-size:0.8rem; color:var(--muted);">En espera</span>
+          </div>
+
+          <div id="chart-bars" class="chart-bars" style="margin-bottom:0.9rem;"></div>
+
+          <div id="log-feed" class="log-feed"></div>
+        </div>
+      </section>
+
+      <!-- TAB B: REFERIDOS -->
+      <section id="tab-referrals" class="hidden anim-in" style="display:flex; flex-direction:column; gap:1.25rem;">
+        <div class="card card-glow">
+          <span class="metric-label">Crecimiento viral</span>
+          <h2 style="font-size: 1.35rem; margin-bottom:0.4rem;">Invita a tu red y gana el 10%</h2>
+          <p class="lead" style="margin-bottom:1rem; font-size:0.92rem;">
+            Cada vez que un usuario registrado con tu código complete y verifique un lote, recibirás automáticamente un 10% adicional en NXN.
+          </p>
+
+          <div class="metrics-grid" style="margin-bottom:1.1rem;">
+            <div class="metric-card">
+              <span class="metric-label">Tu código</span>
+              <strong id="r-code" class="metric-value" style="color:var(--neon);">—</strong>
+              <span class="metric-sub">Identificador único</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Ganado por referidos</span>
+              <strong id="r-earnings" class="metric-value">0.00 NXN</strong>
+              <span class="metric-sub">Comisión automática</span>
+            </div>
+          </div>
+
+          <label class="field-label" for="r-link">Tu enlace de invitación</label>
+          <div class="copy-box">
+            <input id="r-link" type="text" readonly value="" />
+            <button id="copy-link-btn" type="button" class="btn btn-neon btn-sm">Copiar</button>
+          </div>
+          <span id="copy-feedback" class="msg-ok hidden" style="margin-top:0.5rem; display:block;">Enlace copiado al portapapeles.</span>
+        </div>
+      </section>
+
+      <!-- TAB C: PERFIL + LOG OUT -->
+      <section id="tab-profile" class="hidden anim-in" style="display:flex; flex-direction:column; gap:1.25rem;">
+        <div class="card">
+          <div style="display:flex; align-items:center; gap:1rem; margin-bottom:1.25rem;">
+            <div class="logo-wrap" style="width:54px; height:54px;">
+              <svg width="38" height="38"><use href="#nxn-logo"></use></svg>
+            </div>
+            <div>
+              <span class="metric-label">Cuenta de operador</span>
+              <h2 id="p-email" style="font-size:1.15rem; word-break:break-all;">—</h2>
+              <span id="p-id" style="font-size:0.78rem; color:var(--muted); font-family:monospace;">—</span>
+            </div>
+          </div>
+
+          <div class="metrics-grid" style="margin-bottom:1.25rem;">
+            <div class="metric-card">
+              <span class="metric-label">Usuario</span>
+              <strong id="p-username" class="metric-value" style="font-size:1.05rem;">—</strong>
+              <span class="metric-sub">Perfil activo</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Invitado por</span>
+              <strong id="p-referred-by" class="metric-value" style="font-size:1.05rem;">Orgánico</strong>
+              <span class="metric-sub">Origen de cuenta</span>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:0.75rem;">
+            <button id="refresh-profile-btn" type="button" class="btn btn-ghost">Sincronizar datos ahora</button>
+            <button id="logout-btn" type="button" class="btn btn-danger">Log out (Cerrar sesión)</button>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 
   <script>
-    // 1. PEGA AQUÍ TU URL Y ANON KEY DE SUPABASE
     const SUPABASE_URL = 'https://dcjgtfdteorusineecbd.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_tl1WaSWD0GKYUufrx_8kJA_MCJbnb8h';
+    const DIFFICULTY_PREFIX = '00000';
+    const REWARD_PER_BATCH = 12.50;
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const authSection = document.getElementById('auth-section');
-    const dashboardSection = document.getElementById('dashboard-section');
-    const userBadge = document.getElementById('user-badge');
-    const authError = document.getElementById('auth-error');
+    // Elementos UI
+    const authView = document.getElementById('auth-view');
+    const appView = document.getElementById('app-view');
+    const desktopNav = document.getElementById('desktop-nav');
+    const mobileNav = document.getElementById('mobile-nav');
+    const headerDot = document.getElementById('header-dot');
+    const headerLabel = document.getElementById('header-label');
+
+    const authForm = document.getElementById('auth-form');
+    const authEmail = document.getElementById('auth-email');
+    const authPassword = document.getElementById('auth-password');
+    const authRef = document.getElementById('auth-ref');
+    const signupBtn = document.getElementById('signup-btn');
+    const authMsg = document.getElementById('auth-msg');
+
+    const radarVisual = document.getElementById('radar-visual');
+    const nodeTitle = document.getElementById('node-title');
+    const nodeSubtitle = document.getElementById('node-subtitle');
     const toggleNodeBtn = document.getElementById('toggle-node-btn');
-    const nodeStatus = document.getElementById('node-status');
-    const pointsDisplay = document.getElementById('points-display');
-    const tasksDisplay = document.getElementById('tasks-display');
-    const hashrateDisplay = document.getElementById('hashrate-display');
-    const refDisplay = document.getElementById('ref-display');
-    const throttleSlider = document.getElementById('throttle-slider');
-    const throttleLabel = document.getElementById('throttle-label');
+    const intensityRange = document.getElementById('intensity-range');
+    const intensityLabel = document.getElementById('intensity-label');
+    const sessionQuality = document.getElementById('session-quality');
+    const chartBarsEl = document.getElementById('chart-bars');
     const logFeed = document.getElementById('log-feed');
 
-    let worker = null;
-    let isRunning = false;
-    let currentUser = null;
+    const mPoints = document.getElementById('m-points');
+    const mTasks = document.getElementById('m-tasks');
+    const mHashrate = document.getElementById('m-hashrate');
+    const mRefBonus = document.getElementById('m-ref-bonus');
 
-    function log(msg) {
-      const el = document.createElement('div');
-      const time = new Date().toLocaleTimeString();
-      el.textContent = `[${time}] ${msg}`;
-      logFeed.prepend(el);
-      while (logFeed.children.length > 40) {
+    const rCode = document.getElementById('r-code');
+    const rEarnings = document.getElementById('r-earnings');
+    const rLink = document.getElementById('r-link');
+    const copyLinkBtn = document.getElementById('copy-link-btn');
+    const copyFeedback = document.getElementById('copy-feedback');
+
+    const pEmail = document.getElementById('p-email');
+    const pId = document.getElementById('p-id');
+    const pUsername = document.getElementById('p-username');
+    const pReferredBy = document.getElementById('p-referred-by');
+    const refreshProfileBtn = document.getElementById('refresh-profile-btn');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    let currentUser = null;
+    let worker = null;
+    let isConnected = false;
+    let historyRates = Array(16).fill(8);
+
+    // Capturar ?ref=CODIGO en URL
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('ref')) {
+      authRef.value = params.get('ref').trim().toUpperCase();
+    }
+
+    function renderChart(live = false) {
+      const maxVal = Math.max(...historyRates, 100);
+      chartBarsEl.innerHTML = historyRates
+        .map((v) => {
+          const pct = Math.max(8, Math.min(100, Math.round((v / maxVal) * 100)));
+          return `<div class="bar ${live ? 'live' : ''}" style="height:${pct}%"></div>`;
+        })
+        .join('');
+    }
+    renderChart(false);
+
+    function logMsg(text) {
+      const item = document.createElement('div');
+      item.textContent = `[${new Date().toLocaleTimeString()}] ${text}`;
+      logFeed.prepend(item);
+      while (logFeed.children.length > 50) {
         logFeed.removeChild(logFeed.lastChild);
       }
     }
 
-    function showAuthError(msg) {
-      authError.textContent = msg;
-      authError.classList.remove('hidden');
+    function showAuthMsg(text, isError = true) {
+      authMsg.textContent = text;
+      authMsg.className = isError ? 'msg-err' : 'msg-ok';
     }
 
-    function clearAuthError() {
-      authError.classList.add('hidden');
-      authError.textContent = '';
+    function switchTab(tabName) {
+      ['dashboard', 'referrals', 'profile'].forEach((t) => {
+        const el = document.getElementById(`tab-${t}`);
+        if (el) el.classList.toggle('hidden', t !== tabName);
+      });
+
+      document.querySelectorAll('.nav-btn, .mob-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
     }
 
-    // 2. WEB WORKER AISLADO PARA CÁLCULO SHA-256
+    document.querySelectorAll('.nav-btn, .mob-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!currentUser) return;
+        switchTab(btn.dataset.tab);
+      });
+    });
+
     function createComputeWorker() {
-      const workerCode = `
-        let running = false;
-        let throttle = 50;
+      const src = `
+        let active = false;
+        let intensity = 50;
 
-        async function sha256(text) {
-          const buf = new TextEncoder().encode(text);
+        async function sha256(input) {
+          const buf = new TextEncoder().encode(input);
           const digest = await crypto.subtle.digest('SHA-256', buf);
           return Array.from(new Uint8Array(digest))
             .map((b) => b.toString(16).padStart(2, '0'))
             .join('');
         }
 
-        async function runBatch(seed, prefix) {
+        async function run(seed, prefix) {
           let nonce = 0;
           let count = 0;
-          let lastTick = performance.now();
+          let last = performance.now();
 
-          while (running) {
-            const start = performance.now();
-
-            for (let i = 0; i < 300; i++) {
-              const hash = await sha256(seed + ':' + nonce);
+          while (active) {
+            const t0 = performance.now();
+            for (let i = 0; i < 250; i++) {
+              if (!active) return;
+              const h = await sha256(seed + ':' + nonce);
               count++;
-
-              if (hash.startsWith(prefix)) {
-                self.postMessage({ type: 'SOLVED', seed, nonce, hash, prefix });
+              if (h.startsWith(prefix)) {
+                self.postMessage({ type: 'SOLVED', seed, nonce, hash: h, prefix });
                 return;
               }
               nonce++;
             }
 
             const now = performance.now();
-            if (now - lastTick >= 1000) {
-              const rate = Math.round((count * 1000) / (now - lastTick));
-              self.postMessage({ type: 'HASHRATE', rate });
+            if (now - last >= 1000) {
+              const rate = Math.round((count * 1000) / (now - last));
+              self.postMessage({ type: 'RATE', rate });
               count = 0;
-              lastTick = now;
+              last = now;
             }
 
-            const workMs = now - start;
-            const restMs = workMs * ((100 - throttle) / throttle);
-            if (restMs > 0) {
-              await new Promise((r) => setTimeout(r, Math.min(restMs, 500)));
+            const elapsed = now - t0;
+            const sleep = elapsed * ((100 - intensity) / intensity);
+            if (sleep > 0) {
+              await new Promise((r) => setTimeout(r, Math.min(sleep, 500)));
             }
           }
         }
 
         self.onmessage = async (e) => {
           const { cmd, seed, prefix, value } = e.data;
-          if (cmd === 'THROTTLE') throttle = value;
+          if (cmd === 'INTENSITY') intensity = value;
           if (cmd === 'START') {
-            running = true;
-            await runBatch(seed, prefix);
+            active = true;
+            await run(seed, prefix);
           }
           if (cmd === 'STOP') {
-            running = false;
+            active = false;
           }
         };
       `;
-
-      const blob = new Blob([workerCode], { type: 'application/javascript' });
+      const blob = new Blob([src], { type: 'application/javascript' });
       return new Worker(URL.createObjectURL(blob));
     }
 
-    function nextSeed() {
+    function genSeed() {
       const arr = new Uint8Array(12);
       crypto.getRandomValues(arr);
       return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
     }
 
-    async function loadProfile(user) {
+    async function loadUserProfile(user) {
       const { data, error } = await sb
         .from('profiles')
-        .select('points, completed_tasks, referral_code')
+        .select('id, email, username, points, referral_earnings, completed_tasks, referral_code, referred_by')
         .eq('id', user.id)
         .single();
 
       if (error) {
-        log('No se pudo leer el perfil en Supabase: ' + error.message);
+        logMsg('Error al cargar perfil: ' + error.message);
         return;
       }
 
-      pointsDisplay.textContent = `${Number(data.points).toFixed(2)} NXN`;
-      tasksDisplay.textContent = data.completed_tasks;
-      refDisplay.textContent = data.referral_code || '—';
+      const pts = Number(data.points || 0);
+      const refEarn = Number(data.referral_earnings || 0);
+      const code = data.referral_code || 'NXN-PEND';
+
+      mPoints.textContent = pts.toFixed(2);
+      mTasks.textContent = data.completed_tasks ?? 0;
+      mRefBonus.textContent = refEarn.toFixed(2);
+
+      rCode.textContent = code;
+      rEarnings.textContent = `${refEarn.toFixed(2)} NXN`;
+      rLink.value = `${window.location.origin}${window.location.pathname}?ref=${encodeURIComponent(code)}`;
+
+      pEmail.textContent = data.email || user.email;
+      pId.textContent = user.id;
+      pUsername.textContent = data.username || 'Operador';
+      pReferredBy.textContent = data.referred_by || 'Orgánico';
     }
 
-    async function submitSolutionToSupabase({ seed, nonce, hash, prefix }) {
-      if (!currentUser || !isRunning) return;
+    async function onBatchSolved(payload) {
+      if (!currentUser || !isConnected) return;
 
       const { data, error } = await sb.rpc('submit_verified_task', {
-        p_seed: seed,
-        p_nonce: nonce,
-        p_hash: hash,
-        p_difficulty_prefix: prefix,
-        p_reward: 12.50
+        p_seed: payload.seed,
+        p_nonce: payload.nonce,
+        p_hash: payload.hash,
+        p_difficulty_prefix: payload.prefix,
+        p_reward: REWARD_PER_BATCH
       });
 
       if (error) {
-        log('Error al guardar lote en Supabase: ' + error.message);
+        logMsg('Error al validar lote: ' + error.message);
       } else if (data) {
-        pointsDisplay.textContent = `${Number(data.points).toFixed(2)} NXN`;
-        tasksDisplay.textContent = data.completed_tasks;
-        log(`Lote verificado (+${data.reward} NXN guardados en Supabase).`);
+        mPoints.textContent = Number(data.points).toFixed(2);
+        mTasks.textContent = data.completed_tasks;
+        logMsg(`Lote validado (+${Number(data.reward).toFixed(2)} NXN).`);
+        await loadUserProfile(currentUser);
       }
 
-      if (isRunning && worker) {
-        worker.postMessage({ cmd: 'START', seed: nextSeed(), prefix: '0000' });
+      if (isConnected && worker) {
+        worker.postMessage({ cmd: 'START', seed: genSeed(), prefix: DIFFICULTY_PREFIX });
       }
     }
 
-    function startNode() {
-      if (!currentUser || isRunning) return;
-      isRunning = true;
-      nodeStatus.textContent = 'Ejecutando lotes';
-      toggleNodeBtn.textContent = 'Pausar Nodo';
-      toggleNodeBtn.classList.remove('btn-start');
-      toggleNodeBtn.classList.add('btn-stop');
+    function connectNode() {
+      if (!currentUser || isConnected) return;
+      isConnected = true;
+
+      radarVisual.classList.add('active');
+      nodeTitle.textContent = 'Nodo conectado y operando';
+      nodeSubtitle.textContent = 'Procesando lotes verificables con pausa térmica activa.';
+      sessionQuality.textContent = 'Conexión activa';
+      sessionQuality.style.color = 'var(--neon)';
+
+      headerDot.classList.add('online');
+      headerLabel.textContent = 'Nodo Activo';
+
+      toggleNodeBtn.textContent = 'Desconectar Nodo';
+      toggleNodeBtn.classList.remove('btn-neon');
+      toggleNodeBtn.classList.add('btn-danger');
 
       worker = createComputeWorker();
-      worker.postMessage({ cmd: 'THROTTLE', value: Number(throttleSlider.value) });
+      worker.postMessage({ cmd: 'INTENSITY', value: Number(intensityRange.value) });
       worker.onmessage = (e) => {
-        if (e.data.type === 'HASHRATE') {
-          hashrateDisplay.textContent = `${e.data.rate} H/s`;
+        if (e.data.type === 'RATE') {
+          mHashrate.textContent = `${e.data.rate} H/s`;
+          historyRates = [...historyRates.slice(1), e.data.rate];
+          renderChart(true);
         }
         if (e.data.type === 'SOLVED') {
-          submitSolutionToSupabase(e.data);
+          onBatchSolved(e.data);
         }
       };
 
-      worker.postMessage({ cmd: 'START', seed: nextSeed(), prefix: '0000' });
-      log('Nodo iniciado.');
+      worker.postMessage({ cmd: 'START', seed: genSeed(), prefix: DIFFICULTY_PREFIX });
+      logMsg('Conexión iniciada.');
     }
 
-    function stopNode() {
-      isRunning = false;
-      nodeStatus.textContent = 'Detenido';
-      hashrateDisplay.textContent = '0 H/s';
-      toggleNodeBtn.textContent = 'Iniciar Nodo';
-      toggleNodeBtn.classList.remove('btn-stop');
-      toggleNodeBtn.classList.add('btn-start');
+    function disconnectNode() {
+      isConnected = false;
+      radarVisual.classList.remove('active');
+      nodeTitle.textContent = 'Nodo desconectado';
+      nodeSubtitle.textContent = 'Pulsa conectar para iniciar lotes verificables en segundo plano.';
+      sessionQuality.textContent = 'En espera';
+      sessionQuality.style.color = 'var(--muted)';
+
+      if (currentUser) {
+        headerDot.classList.remove('online');
+        headerLabel.textContent = currentUser.email;
+      } else {
+        headerDot.classList.remove('online');
+        headerLabel.textContent = 'Desconectado';
+      }
+
+      mHashrate.textContent = '0 H/s';
+      historyRates = Array(16).fill(8);
+      renderChart(false);
+
+      toggleNodeBtn.textContent = 'Conectar Nodo';
+      toggleNodeBtn.classList.remove('btn-danger');
+      toggleNodeBtn.classList.add('btn-neon');
 
       if (worker) {
         worker.postMessage({ cmd: 'STOP' });
         worker.terminate();
         worker = null;
       }
-      log('Nodo detenido.');
+      logMsg('Conexión detenida.');
     }
 
-    // 3. AUTENTICACIÓN CON SUPABASE
-    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+    authForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      clearAuthError();
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value;
-
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) showAuthError(error.message);
+      authMsg.className = 'hidden';
+      const { error } = await sb.auth.signInWithPassword({
+        email: authEmail.value.trim(),
+        password: authPassword.value
+      });
+      if (error) showAuthMsg(error.message, true);
     });
 
-    document.getElementById('signup-btn').addEventListener('click', async () => {
-      clearAuthError();
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value;
+    signupBtn.addEventListener('click', async () => {
+      authMsg.className = 'hidden';
+      const email = authEmail.value.trim();
+      const password = authPassword.value;
+      const refCode = authRef.value.trim().toUpperCase();
 
       if (!email || password.length < 6) {
-        return showAuthError('Introduce un correo y una contraseña de al menos 6 caracteres.');
+        return showAuthMsg('Introduce un correo válido y contraseña de al menos 6 caracteres.', true);
       }
 
-      const { data, error } = await sb.auth.signUp({ email, password });
+      const { data, error } = await sb.auth.signUp({
+        email,
+        password,
+        options: {
+          data: refCode ? { referred_by: refCode } : {}
+        }
+      });
+
       if (error) {
-        showAuthError(error.message);
+        showAuthMsg(error.message, true);
       } else if (!data.session) {
-        showAuthError('Cuenta creada. Revisa tu correo para confirmar el registro si tienes activada la confirmación por email.');
+        showAuthMsg('Cuenta creada. Revisa tu bandeja de correo para confirmar tu cuenta.', false);
       }
-    });
-
-    document.getElementById('logout-btn').addEventListener('click', async () => {
-      stopNode();
-      await sb.auth.signOut();
     });
 
     toggleNodeBtn.addEventListener('click', () => {
-      if (isRunning) stopNode();
-      else startNode();
+      if (!currentUser) return;
+      if (isConnected) disconnectNode();
+      else connectNode();
     });
 
-    throttleSlider.addEventListener('input', () => {
-      const val = Number(throttleSlider.value);
-      throttleLabel.textContent = `${val}%`;
+    intensityRange.addEventListener('input', () => {
+      const val = Number(intensityRange.value);
+      intensityLabel.textContent = `${val}%`;
       if (worker) {
-        worker.postMessage({ cmd: 'THROTTLE', value: val });
+        worker.postMessage({ cmd: 'INTENSITY', value: val });
       }
+    });
+
+    copyLinkBtn.addEventListener('click', async () => {
+      if (!rLink.value) return;
+      try {
+        await navigator.clipboard.writeText(rLink.value);
+      } catch {
+        rLink.select();
+        document.execCommand('copy');
+      }
+      copyFeedback.classList.remove('hidden');
+      setTimeout(() => copyFeedback.classList.add('hidden'), 2500);
+    });
+
+    refreshProfileBtn.addEventListener('click', async () => {
+      if (currentUser) await loadUserProfile(currentUser);
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+      disconnectNode();
+      await sb.auth.signOut();
     });
 
     sb.auth.onAuthStateChange(async (_event, session) => {
       currentUser = session?.user || null;
 
       if (currentUser) {
-        authSection.classList.add('hidden');
-        dashboardSection.classList.remove('hidden');
-        userBadge.textContent = currentUser.email;
-        userBadge.classList.remove('hidden');
-        await loadProfile(currentUser);
+        authView.classList.add('hidden');
+        appView.classList.remove('hidden');
+        desktopNav.classList.remove('hidden');
+        mobileNav.classList.remove('hidden');
+        headerLabel.textContent = currentUser.email;
+        switchTab('dashboard');
+        await loadUserProfile(currentUser);
       } else {
-        stopNode();
-        dashboardSection.classList.add('hidden');
-        userBadge.classList.add('hidden');
-        authSection.classList.remove('hidden');
+        disconnectNode();
+        appView.classList.add('hidden');
+        desktopNav.classList.add('hidden');
+        mobileNav.classList.add('hidden');
+        authView.classList.remove('hidden');
       }
     });
   </script>
